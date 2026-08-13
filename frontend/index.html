@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Shetkrishi — Smarter Farming Assistant</title>
+    <meta name="description" content="AI-powered farming assistant for Indian farmers. Weather, crop recommendations, disease detection, market prices, and more.">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1b4332">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+                </div>
+                <div class="logo-text">
+                    <h1>Shetkrishi</h1>
+                    <span>AI Farming Assistant</span>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#/dashboard" class="nav-item active" data-page="dashboard">
+                <span class="nav-icon" data-icon="dashboard"></span>
+                <span class="nav-label" data-i18n="nav.dashboard">Dashboard</span>
+            </a>
+            <a href="#/myfarm" class="nav-item" data-page="myfarm">
+                <span class="nav-icon" data-icon="farm"></span>
+                <span class="nav-label" data-i18n="nav.myFarm">My Farm</span>
+            </a>
+            <a href="#/weather" class="nav-item" data-page="weather">
+                <span class="nav-icon" data-icon="weather"></span>
+                <span class="nav-label" data-i18n="nav.weather">Weather</span>
+            </a>
+            <a href="#/irrigation" class="nav-item" data-page="irrigation">
+                <span class="nav-icon" data-icon="irrigation"></span>
+                <span class="nav-label" data-i18n="nav.irrigation">Irrigation</span>
+            </a>
+            <a href="#/fertilizer" class="nav-item" data-page="fertilizer">
+                <span class="nav-icon" data-icon="fertilizer"></span>
+                <span class="nav-label" data-i18n="nav.fertilizer">Fertilizer</span>
+            </a>
+            <a href="#/disease" class="nav-item" data-page="disease">
+                <span class="nav-icon" data-icon="disease"></span>
+                <span class="nav-label" data-i18n="nav.disease">Disease Detection</span>
+            </a>
+            <a href="#/market" class="nav-item" data-page="market">
+                <span class="nav-icon" data-icon="market"></span>
+                <span class="nav-label" data-i18n="nav.market">Market</span>
+            </a>
+            <a href="#/croprec" class="nav-item" data-page="croprec">
+                <span class="nav-icon" data-icon="crop"></span>
+                <span class="nav-label" data-i18n="nav.cropRec">Crop Recommendation</span>
+            </a>
+            <a href="#/connect" class="nav-item" data-page="connect">
+                <span class="nav-icon" data-icon="connect"></span>
+                <span class="nav-label" data-i18n="nav.connect">Farmer Connect</span>
+            </a>
+            <a href="#/economy" class="nav-item" data-page="economy">
+                <span class="nav-icon" data-icon="economy"></span>
+                <span class="nav-label" data-i18n="nav.economy">Farm Economy</span>
+            </a>
+            <a href="#/compare" class="nav-item" data-page="compare">
+                <span class="nav-icon" data-icon="compare"></span>
+                <span class="nav-label" data-i18n="nav.compare">Crop Compare</span>
+            </a>
+            <a href="#/history" class="nav-item" data-page="history">
+                <span class="nav-icon" data-icon="history"></span>
+                <span class="nav-label" data-i18n="nav.history">History</span>
+            </a>
+            <a href="#/settings" class="nav-item" data-page="settings">
+                <span class="nav-icon" data-icon="settings"></span>
+                <span class="nav-label" data-i18n="nav.settings">Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-card">
+                <div class="footer-icon">🌾</div>
+                <div>
+                    <strong>NexBuildOn 2026</strong>
+                    <span>Smart Agriculture</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <!-- Top Header -->
+        <header class="top-header">
+            <div class="header-left">
+                <button class="menu-toggle" id="menuToggle" aria-label="Menu">
+                    <span data-icon="menu"></span>
+                </button>
+                <div class="breadcrumb">
+                    <span class="breadcrumb-current" id="pageTitle">Dashboard</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="language-selector">
+                    <button class="lang-btn" id="langBtn" title="Language">
+                        <span data-icon="globe"></span>
+                        <span class="lang-label" id="langLabel">EN</span>
+                    </button>
+                    <div class="lang-dropdown" id="langDropdown">
+                        <button class="lang-option" data-lang="en">English</button>
+                        <button class="lang-option" data-lang="hi">हिंदी</button>
+                        <button class="lang-option" data-lang="mr">मराठी</button>
+                    </div>
+                </div>
+                <button class="icon-btn" title="Notifications" onclick="showNotifications()">
+                    <span data-icon="bell"></span>
+                    <span class="notification-dot" id="notificationDot"></span>
+                </button>
+                <div class="user-menu">
+                    <button class="user-btn" id="userBtn">
+                        <div class="avatar">👨‍🌾</div>
+                        <div class="user-info">
+                            <strong id="userName">Farmer</strong>
+                            <span id="userLocation">Set your location</span>
+                        </div>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        <a href="#/settings" class="dropdown-item">
+                            <span data-icon="user"></span>
+                            <span data-i18n="header.profile">Profile</span>
+                        </a>
+                        <a href="#/settings" class="dropdown-item">
+                            <span data-icon="settings"></span>
+                            <span data-i18n="header.language">Language</span>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <button class="dropdown-item logout-btn">
+                            <span data-icon="logout"></span>
+                            <span>Logout</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Page Content -->
+        <main class="page-content" id="pageContent">
+            <!-- Pages rendered by app.js -->
+        </main>
+    </div>
+
+    <!-- AI Assistant Floating Button -->
+    <button class="ai-assistant-fab" id="aiAssistantFab" title="Ask FarmSathi AI">
+        <span class="ai-fab-icon">🤖</span>
+    </button>
+
+    <!-- AI Assistant Chat Widget -->
+    <div class="ai-chat-widget" id="aiChatWidget">
+        <div class="ai-chat-header">
+            <div class="ai-chat-title">
+                <span class="ai-chat-avatar">🤖</span>
+                <div>
+                    <strong>FarmSathi AI</strong>
+                    <span class="ai-chat-status">● Online</span>
+                </div>
+            </div>
+            <button class="ai-chat-close" id="aiChatClose">✕</button>
+        </div>
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-message ai-bot">
+                <div class="ai-message-bubble">
+                    नमस्ते! 🙏 I'm FarmSathi AI. Ask me anything about farming - crops, soil, weather, pests, or market prices. I can respond in any language!
+                </div>
+            </div>
+        </div>
+        <div class="ai-chat-input-area">
+            <input type="text" id="aiChatInput" placeholder="Ask me anything about farming..." autocomplete="off">
+            <button class="ai-chat-mic" id="aiChatMic" title="Voice Input">🎤</button>
+            <button class="ai-chat-send" id="aiChatSend">➤</button>
+        </div>
+    </div>
+
+    <!-- Notifications Panel -->
+    <div class="notifications-panel" id="notificationsPanel">
+        <div class="notifications-header">
+            <h3>Notifications</h3>
+            <button class="notifications-close" onclick="closeNotifications()">✕</button>
+        </div>
+        <div class="notifications-list" id="notificationsList">
+            <p style="color:var(--text-muted);padding:20px;text-align:center;">Loading notifications...</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="icons.js"></script>
+    <script src="translations.js"></script>
+    <script src="locations.js"></script>
+    <script src="app.js"></script>
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js').then(function(reg) {
+                    console.log('Service Worker registered:', reg.scope);
+                }).catch(function(err) {
+                    console.log('Service Worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

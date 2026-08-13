@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmSathi — Setup Your Farm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --green-900: #0d2818;
+            --green-800: #143d24;
+            --green-700: #1b4332;
+            --green-600: #2d6a4f;
+            --green-500: #40916c;
+            --green-400: #52b788;
+            --green-300: #74c69d;
+            --green-100: #b7e4c7;
+            --green-50: #d8f3dc;
+            --amber-400: #e0b45c;
+            --surface: #f7faf7;
+            --white: #ffffff;
+            --text: #1a2e22;
+            --text-secondary: #5a6f63;
+            --text-muted: #8a9b90;
+            --border: #e2ece4;
+            --border-strong: #cfe0d3;
+            --danger: #d64545;
+            --danger-bg: #fdeaea;
+            --success: #2d6a4f;
+            --success-bg: #e8f5ec;
+            --radius-lg: 16px;
+            --radius-md: 12px;
+            --shadow-lg: 0 8px 24px rgba(13, 40, 24, 0.1);
+            --shadow-xl: 0 16px 40px rgba(13, 40, 24, 0.12);
+        }
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--surface);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .onboard-container {
+            width: 100%;
+            max-width: 640px;
+        }
+        .onboard-card {
+            background: var(--white);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: var(--shadow-xl);
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .logo-mark {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--green-500), var(--green-400));
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--white);
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(64, 145, 108, 0.3);
+        }
+        .logo-text h1 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.02em;
+        }
+        .logo-text span {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        h2 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+        }
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+        }
+        .step-indicator {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 28px;
+        }
+        .step-dot {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--border);
+            transition: background 0.3s;
+        }
+        .step-dot.active { background: var(--green-500); }
+        .step-dot.done { background: var(--green-400); }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            background: var(--white);
+            transition: all 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--green-500);
+            box-shadow: 0 0 0 3px rgba(64, 145, 108, 0.1);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--green-600), var(--green-500));
+            color: var(--white);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(45, 106, 79, 0.25);
+            margin-top: 8px;
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(45, 106, 79, 0.3);
+        }
+        .btn-secondary {
+            width: 100%;
+            padding: 14px;
+            background: var(--white);
+            color: var(--green-700);
+            border: 1.5px solid var(--green-300);
+            border-radius: var(--radius-md);
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+        .btn-secondary:hover {
+            background: var(--green-50);
+            border-color: var(--green-500);
+        }
+        .error-msg {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .error-msg.show { display: block; }
+        .success-msg {
+            background: var(--success-bg);
+            color: var(--success);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .success-msg.show { display: block; }
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 40, 24, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(4px);
+        }
+        .loading-overlay.show { display: flex; }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--white);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .language-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .lang-option {
+            padding: 16px 12px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--white);
+        }
+        .lang-option:hover {
+            border-color: var(--green-300);
+            background: var(--green-50);
+        }
+        .lang-option.selected {
+            border-color: var(--green-500);
+            background: var(--green-50);
+            box-shadow: 0 0 0 3px rgba(64, 145, 108, 0.1);
+        }
+        .lang-option .lang-name {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--text);
+            display: block;
+        }
+        .lang-option .lang-native {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: block;
+            margin-top: 4px;
+        }
+        .step { display: none; }
+        .step.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .crop-list {
+            margin-top: 16px;
+        }
+        .crop-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+            background: var(--surface);
+        }
+        .crop-item .crop-name { font-weight: 600; font-size: 0.9rem; }
+        .crop-item .crop-detail { font-size: 0.8rem; color: var(--text-muted); }
+        .crop-item .remove-btn {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: none;
+            border-radius: 6px;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .add-crop-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--white);
+            color: var(--green-700);
+            border: 2px dashed var(--green-300);
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+        .add-crop-btn:hover {
+            background: var(--green-50);
+            border-color: var(--green-500);
+        }
+        .crop-form { display: none; margin-top: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+        .crop-form.show { display: block; }
+        .skip-link {
+            display: block;
+            text-align: center;
+            margin-top: 16px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .skip-link:hover { color: var(--green-600); }
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .language-options { grid-template-columns: 1fr; }
+            .onboard-card { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="onboard-container">
+        <div class="onboard-card">
+            <div class="logo">
+                <div class="logo-mark">🌾</div>
+                <div class="logo-text">
+                    <h1>FarmSathi</h1>
+                    <span>Setup Your Farm</span>
+                </div>
+            </div>
+
+            <div class="step-indicator">
+                <div class="step-dot active" id="dot1"></div>
+                <div class="step-dot" id="dot2"></div>
+                <div class="step-dot" id="dot3"></div>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+            <div class="success-msg" id="successMsg"></div>
+
+            <!-- Step 1: Language -->
+            <div class="step active" id="step1">
+                <h2>Choose Your Language</h2>
+                <p class="subtitle">Select your preferred language for the app</p>
+                <div class="language-options">
+                    <div class="lang-option selected" onclick="selectLang('en', this)">
+                        <span class="lang-name">English</span>
+                        <span class="lang-native">English</span>
+                    </div>
+                    <div class="lang-option" onclick="selectLang('hi', this)">
+                        <span class="lang-name">हिंदी</span>
+                        <span class="lang-native">Hindi</span>
+                    </div>
+                    <div class="lang-option" onclick="selectLang('mr', this)">
+                        <span class="lang-name">मराठी</span>
+                        <span class="lang-native">Marathi</span>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="nextStep(2)">Continue →</button>
+            </div>
+
+            <!-- Step 2: Location -->
+            <div class="step" id="step2">
+                <h2>Where is Your Farm?</h2>
+                <p class="subtitle">Select your location for accurate recommendations</p>
+                <div class="form-group">
+                    <label>State</label>
+                    <select id="stateSelect" onchange="loadDistricts()">
+                        <option value="">Select State</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>District</label>
+                    <select id="districtSelect" onchange="loadBlocks()" disabled>
+                        <option value="">Select District</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Block / Taluka</label>
+                    <select id="blockSelect" onchange="loadVillages()" disabled>
+                        <option value="">Select Block</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Village</label>
+                    <select id="villageSelect" onchange="villageChange()" disabled>
+                        <option value="">Select Village</option>
+                    </select>
+                    <input type="text" id="villageOther" placeholder="Type village name" style="display:none;margin-top:8px;">
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Soil Type</label>
+                        <select id="soilSelect">
+                            <option value="loamy">Loamy</option>
+                            <option value="black">Black</option>
+                            <option value="alluvial">Alluvial</option>
+                            <option value="clay">Clay</option>
+                            <option value="sandy">Sandy</option>
+                            <option value="red">Red</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Water Availability</label>
+                        <select id="waterSelect">
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-secondary" onclick="prevStep(1)">← Back</button>
+                <button class="btn-primary" onclick="nextStep(3)">Continue →</button>
+            </div>
+
+            <!-- Step 3: Add Crops -->
+            <div class="step" id="step3">
+                <h2>Add Your Crops</h2>
+                <p class="subtitle">Add the crops currently growing on your farm</p>
+                <div class="crop-list" id="cropList"></div>
+                <button class="add-crop-btn" onclick="toggleCropForm()">+ Add Crop</button>
+                <div class="crop-form" id="cropForm">
+                    <div class="form-group">
+                        <label>Crop Name</label>
+                        <select id="cropName">
+                            <option value="Onion">Onion</option>
+                            <option value="Wheat">Wheat</option>
+                            <option value="Maize">Maize</option>
+                            <option value="Rice">Rice</option>
+                            <option value="Cotton">Cotton</option>
+                            <option value="Sugarcane">Sugarcane</option>
+                            <option value="Tomato">Tomato</option>
+                            <option value="Potato">Potato</option>
+                            <option value="Groundnut">Groundnut</option>
+                            <option value="Soybean">Soybean</option>
+                            <option value="Chilli">Chilli</option>
+                            <option value="Mustard">Mustard</option>
+                            <option value="Grapes">Grapes</option>
+                            <option value="Pomegranate">Pomegranate</option>
+                            <option value="Banana">Banana</option>
+                            <option value="Tur">Tur (Arhar)</option>
+                            <option value="Gram">Gram (Chana)</option>
+                            <option value="Jowar">Jowar</option>
+                            <option value="Bajra">Bajra</option>
+                            <option value="Turmeric">Turmeric</option>
+                            <option value="Ginger">Ginger</option>
+                            <option value="Cabbage">Cabbage</option>
+                            <option value="Cauliflower">Cauliflower</option>
+                            <option value="Brinjal">Brinjal</option>
+                            <option value="Okra">Okra (Bhindi)</option>
+                            <option value="Coriander">Coriander</option>
+                            <option value="Fenugreek">Fenugreek (Methi)</option>
+                            <option value="Moong">Green Gram (Moong)</option>
+                            <option value="Urad">Black Gram (Urad)</option>
+                            <option value="Sunflower">Sunflower</option>
+                            <option value="Safflower">Safflower</option>
+                        </select>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Planted Date</label>
+                            <input type="date" id="plantedDate">
+                        </div>
+                        <div class="form-group">
+                            <label>Expected Harvest</label>
+                            <input type="date" id="harvestDate">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Crop Stage</label>
+                        <select id="cropStage">
+                            <option value="germination">Germination</option>
+                            <option value="vegetative" selected>Vegetative</option>
+                            <option value="flowering">Flowering</option>
+                            <option value="maturity">Maturity</option>
+                            <option value="harvest">Harvest</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="addCrop()">Add Crop</button>
+                </div>
+                <button class="btn-secondary" onclick="prevStep(2)" style="margin-top:16px;">← Back</button>
+                <button class="btn-primary" onclick="finishSetup()" style="margin-top:8px;">Finish Setup 🚀</button>
+                <a class="skip-link" onclick="finishSetup()">Skip for now</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="locations.js"></script>
+    <script>
+        const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+        const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+        var supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let selectedLang = "en";
+        let currentStep = 1;
+        let crops = [];
+        let userId = null;
+        let userEmail = "";
+        let userName = "";
+
+        // Load states
+        function loadStates() {
+            const select = document.getElementById("stateSelect");
+            select.innerHTML = '<option value="">Select State</option>';
+            Object.keys(INDIA_LOCATIONS).sort().forEach((state) => {
+                const opt = document.createElement("option");
+                opt.value = state;
+                opt.textContent = state;
+                select.appendChild(opt);
+            });
+        }
+
+        function loadDistricts() {
+            const state = document.getElementById("stateSelect").value;
+            const districtSelect = document.getElementById("districtSelect");
+            const blockSelect = document.getElementById("blockSelect");
+            const villageSelect = document.getElementById("villageSelect");
+
+            districtSelect.innerHTML = '<option value="">Select District</option>';
+            blockSelect.innerHTML = '<option value="">Select Block</option>';
+            villageSelect.innerHTML = '<option value="">Select Village</option>';
+            districtSelect.disabled = !state;
+            blockSelect.disabled = true;
+            villageSelect.disabled = true;
+
+            if (state && INDIA_LOCATIONS[state]) {
+                Object.keys(INDIA_LOCATIONS[state]).sort().forEach((district) => {
+                    const opt = document.createElement("option");
+                    opt.value = district;
+                    opt.textContent = district;
+                    districtSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function loadBlocks() {
+            const state = document.getElementById("stateSelect").value;
+            const district = document.getElementById("districtSelect").value;
+            const blockSelect = document.getElementById("blockSelect");
+            const villageSelect = document.getElementById("villageSelect");
+
+            blockSelect.innerHTML = '<option value="">Select Block</option>';
+            villageSelect.innerHTML = '<option value="">Select Village</option>';
+            blockSelect.disabled = !district;
+            villageSelect.disabled = true;
+
+            if (state && district && INDIA_LOCATIONS[state] && INDIA_LOCATIONS[state][district]) {
+                INDIA_LOCATIONS[state][district].forEach((block) => {
+                    const opt = document.createElement("option");
+                    opt.value = block;
+                    opt.textContent = block;
+                    blockSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function loadVillages() {
+            const district = document.getElementById("districtSelect").value;
+            const villageSelect = document.getElementById("villageSelect");
+
+            villageSelect.innerHTML = '<option value="">Select Village</option>';
+            villageSelect.disabled = !district;
+
+            if (district && VILLAGE_SUGGESTIONS[district]) {
+                VILLAGE_SUGGESTIONS[district].forEach((village) => {
+                    const opt = document.createElement("option");
+                    opt.value = village;
+                    opt.textContent = village;
+                    villageSelect.appendChild(opt);
+                });
+            }
+            // Always add "Other" option
+            const other = document.createElement("option");
+            other.value = "__other__";
+            other.textContent = "Other (type below)";
+            villageSelect.appendChild(other);
+            villageChange();
+        }
+
+        function villageChange() {
+            const select = document.getElementById("villageSelect");
+            const otherInput = document.getElementById("villageOther");
+            if (select && otherInput) {
+                otherInput.style.display = select.value === "__other__" ? "block" : "none";
+            }
+        }
+
+        function selectLang(lang, el) {
+            selectedLang = lang;
+            document.querySelectorAll(".lang-option").forEach((o) => o.classList.remove("selected"));
+            el.classList.add("selected");
+        }
+
+        function nextStep(step) {
+            if (step === 3) {
+                // Validate location before leaving step 2
+                const state = document.getElementById("stateSelect").value;
+                const district = document.getElementById("districtSelect").value;
+                if (!state || !district) {
+                    showError("Please select at least State and District");
+                    return;
+                }
+            }
+            currentStep = step;
+            document.querySelectorAll(".step").forEach((s) => s.classList.remove("active"));
+            document.getElementById("step" + step).classList.add("active");
+            document.querySelectorAll(".step-dot").forEach((d, i) => {
+                d.classList.toggle("active", i + 1 === step);
+                d.classList.toggle("done", i + 1 < step);
+            });
+        }
+
+        function prevStep(step) {
+            currentStep = step;
+            document.querySelectorAll(".step").forEach((s) => s.classList.remove("active"));
+            document.getElementById("step" + step).classList.add("active");
+            document.querySelectorAll(".step-dot").forEach((d, i) => {
+                d.classList.toggle("active", i + 1 === step);
+                d.classList.toggle("done", i + 1 < step);
+            });
+        }
+
+        function toggleCropForm() {
+            document.getElementById("cropForm").classList.toggle("show");
+        }
+
+        function addCrop() {
+            const name = document.getElementById("cropName").value;
+            const planted = document.getElementById("plantedDate").value;
+            const harvest = document.getElementById("harvestDate").value;
+            const stage = document.getElementById("cropStage").value;
+
+            crops.push({ name, planted, harvest, stage });
+            renderCropList();
+            document.getElementById("cropForm").classList.remove("show");
+            // Reset form
+            document.getElementById("plantedDate").value = "";
+            document.getElementById("harvestDate").value = "";
+            document.getElementById("cropStage").value = "vegetative";
+        }
+
+        function removeCrop(index) {
+            crops.splice(index, 1);
+            renderCropList();
+        }
+
+        function renderCropList() {
+            const list = document.getElementById("cropList");
+            if (crops.length === 0) {
+                list.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem;text-align:center;padding:16px;">No crops added yet</p>';
+                return;
+            }
+            list.innerHTML = crops.map((crop, i) => `
+                <div class="crop-item">
+                    <div>
+                        <div class="crop-name">🌾 ${crop.name}</div>
+                        <div class="crop-detail">${crop.planted ? "Planted: " + crop.planted : ""} ${crop.harvest ? "· Harvest: " + crop.harvest : ""} · ${crop.stage}</div>
+                    </div>
+                    <button class="remove-btn" onclick="removeCrop(${i})">Remove</button>
+                </div>
+            `).join("");
+        }
+
+        function showError(msg) {
+            const el = document.getElementById("errorMsg");
+            el.textContent = msg;
+            el.classList.add("show");
+            setTimeout(() => el.classList.remove("show"), 4000);
+        }
+
+        function showLoading(show) {
+            document.getElementById("loadingOverlay").classList.toggle("show", show);
+        }
+
+        async function finishSetup() {
+            showLoading(true);
+            try {
+                const { data: { user } } = await supabaseClient.auth.getUser();
+                if (!user) {
+                    window.location.href = "login.html";
+                    return;
+                }
+                userId = user.id;
+                userEmail = user.email || "";
+                userName = user.user_metadata?.full_name || user.email?.split("@")[0] || "Farmer";
+
+                const state = document.getElementById("stateSelect").value;
+                const district = document.getElementById("districtSelect").value;
+                const block = document.getElementById("blockSelect").value;
+                const villageSelect = document.getElementById("villageSelect");
+                const villageOther = document.getElementById("villageOther");
+                const village = villageSelect.value === "__other__" ? (villageOther.value || "") : villageSelect.value;
+                const soil = document.getElementById("soilSelect").value;
+                const water = document.getElementById("waterSelect").value;
+
+                // Create profile in Supabase
+                const { error: profileError } = await supabaseClient
+                    .from("profiles")
+                    .upsert({
+                        id: userId,
+                        name: userName,
+                        email: userEmail,
+                        language: selectedLang,
+                        state: state,
+                        district: district,
+                        block: block,
+                        village: village,
+                    });
+
+                if (profileError) throw profileError;
+
+                // Create farm
+                const { data: farmData, error: farmError } = await supabaseClient
+                    .from("farms")
+                    .insert({
+                        user_id: userId,
+                        farm_name: "My Farm",
+                        state: state,
+                        district: district,
+                        block: block,
+                        village: village,
+                        soil_type: soil,
+                        water_availability: water,
+                    })
+                    .select();
+
+                if (farmError) throw farmError;
+
+                // Add crops
+                if (crops.length > 0 && farmData && farmData[0]) {
+                    const farmId = farmData[0].id;
+                    const cropInserts = crops.map((crop) => ({
+                        user_id: userId,
+                        farm_id: farmId,
+                        crop_name: crop.name,
+                        planted_date: crop.planted || null,
+                        expected_harvest_date: crop.harvest || null,
+                        crop_stage: crop.stage,
+                        status: "active",
+                    }));
+                    const { error: cropError } = await supabaseClient.from("crops").insert(cropInserts);
+                    if (cropError) throw cropError;
+                }
+
+                // Save language preference
+                localStorage.setItem("farmSathiLang", selectedLang);
+
+                // Redirect to dashboard
+                window.location.href = "index.html";
+            } catch (e) {
+                showLoading(false);
+                showError(e.message || "Setup failed. Please try again.");
+            }
+        }
+
+        // Initialize
+        document.addEventListener("DOMContentLoaded", () => {
+            loadStates();
+            renderCropList();
+
+            // Check auth
+            supabaseClient.auth.getSession().then(async ({ data }) => {
+                if (!data.session) {
+                    window.location.href = "login.html";
+                    return;
+                }
+                // Check if user already has a profile with location set
+                const { data: profile } = await supabaseClient
+                    .from("profiles")
+                    .select("*")
+                    .eq("id", data.session.user.id)
+                    .single();
+                if (profile && profile.district) {
+                    // Already set up - go to dashboard
+                    window.location.href = "index.html";
+                }
+            });
+        });
+    </script>
+</body>
+</html>
