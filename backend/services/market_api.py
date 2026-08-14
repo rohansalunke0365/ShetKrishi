@@ -342,7 +342,7 @@ def _process_static_prices(static, crop_name, user_district, user_state, user_vi
         results.append({
             "name": market["name"],
             "state": state,
-            "district": "",
+            "district": market.get("district", ""),
             "price_per_quintal": market["price_per_quintal"],
             "hamali_charges": hamali,
             "transport_cost": round(transport, 2),

@@ -270,12 +270,14 @@ def irrigation_advice(
 ):
     """
     Generate irrigation advice based on weather and crop stage.
+    Integrates AI for personalized village-level water planning.
 
     Logic:
     - If rain expected in next 2 days (prob >= 40%): DELAY irrigation
     - If soil moisture is low and no rain expected: IRRIGATE NOW
     - If crop stage requires high water and days since irrigation is long: IRRIGATE
     - Otherwise: watch / adjust
+    - AI enhancement provides crop-specific, location-specific planning
     """
     forecast = get_weather_forecast(district, village=village, block=block, state=state, days=3)
     stage = crop_stage.strip().lower() if crop_stage else "vegetative"
@@ -346,7 +348,7 @@ def irrigation_advice(
         )
         confidence = "Medium"
 
-    return {
+    result = {
         "district": district,
         "village": village or district,
         "crop": crop,
@@ -361,3 +363,47 @@ def irrigation_advice(
         "rain_dates": rain_dates,
         "forecast": forecast,
     }
+
+    # ---- AI-Enhanced Irrigation Planning ----
+    # Build context from weather + crop + location for personalized AI advice
+    try:
+        from services.nvidia_ai import chat_with_assistant
+        
+        weather_summary = (
+            f"{forecast['current']['temperature']}°C, {forecast['current']['weather']}, "
+            f"humidity {forecast['current']['humidity']}%, "
+            f"rain probability next 2 days {forecast['daily'][0]['precip_probability']}%, "
+            f"expected rain {', '.join(rain_dates) if rain_dates else 'None'}"
+        )
+        
+        ai_context = {
+            "location": f"{village or 'village'}, {block or 'block'}, {district} district, {state or 'Maharashtra'} state",
+            "crop": crop,
+            "crop_stage": stage_key,
+            "daily_water_need_mm": daily_water_need,
+            "days_since_irrigation": days_since_irrigation,
+            "soil_moisture": soil_moisture,
+            "weather": weather_summary,
+            "recommended_action": action,
+        }
+        
+        ai_prompt = (
+            f"Based on the following field conditions, provide a detailed 7-day irrigation schedule "
+            f"and water management plan for the farmer. Farmer's location: {ai_context['location']}. "
+            f"Crop: {crop} at {stage_key} stage. Daily water need: {daily_water_need} mm/day. "
+            f"Days since last irrigation: {days_since_irrigation}. Soil moisture: {soil_moisture}. "
+            f"Weather: {weather_summary}. Recommended action: {action}. "
+            f"Give practical advice in 150 words or less with specific days and amounts."
+        )
+        
+        ai_response = chat_with_assistant(message=ai_prompt, language="en", context=ai_context)
+        if ai_response:
+            result["ai_irrigation_plan"] = ai_response.strip()
+            result["ai_enhanced"] = True
+        else:
+            result["ai_enhanced"] = False
+    except Exception as e:
+        print(f"AI irrigation enhancement failed: {e}")
+        result["ai_enhanced"] = False
+
+    return result

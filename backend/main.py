@@ -4,9 +4,12 @@ NexBuildOn Hack 2026 | Problem Statement 7: Smart Agriculture
 
 Run with: uvicorn main:app --reload
 """
+import os
+from datetime import datetime
 from fastapi import FastAPI, File, UploadFile, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from services.crop_recommendation import recommend_crops
 from services.weather import get_weather_forecast, irrigation_advice
@@ -44,6 +47,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve uploaded images
+os.makedirs("uploads", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 
 @app.get("/")
@@ -388,7 +395,7 @@ def posts_get(
 
 
 @app.post("/api/posts")
-def post_create(
+async def post_create(
     user_id: str = Form(...),
     post_type: str = Form("crop_update"),
     title: str = Form(""),
@@ -402,8 +409,23 @@ def post_create(
     block: str = Form(""),
     district: str = Form(""),
     state: str = Form(""),
+    image: UploadFile = File(None),
 ):
     """Create a new post (crop update, disease, discussion, tip)."""
+    # If image is uploaded but no image_url provided, save it to disk and use a local URL
+    if image is not None and not image_url:
+        try:
+            import os
+            os.makedirs("uploads", exist_ok=True)
+            image_bytes = await image.read()
+            filename = f"post_{datetime.now().strftime('%Y%m%d%H%M%S')}_{image.filename.replace(' ', '_')}"
+            filepath = os.path.join("uploads", filename)
+            with open(filepath, "wb") as f:
+                f.write(image_bytes)
+            image_url = f"/uploads/{filename}"
+        except Exception as e:
+            print(f"Image save error: {e}")
+
     result = create_post(
         user_id, post_type, title, content,
         crop_name, disease_name, symptoms, image_url, location,
@@ -424,9 +446,11 @@ def post_update(post_id: str, updates: dict):
 
 
 @app.delete("/api/posts/{post_id}")
-def post_delete(post_id: str):
-    """Delete a post."""
-    result = delete_post(post_id)
+def post_delete(post_id: str, user_id: str = ""):
+    """Delete a post. Optionally verifies ownership with user_id."""
+    result = delete_post(post_id, user_id)
+    if result is None:
+        return JSONResponse(content={"error": "Permission denied or post not found"}, status_code=403)
     return JSONResponse(content={"success": True})
 
 
@@ -453,11 +477,11 @@ def comment_create(
 
 
 @app.delete("/api/comments/{comment_id}")
-def comment_delete(comment_id: str):
-    """Delete a comment."""
-    result = delete_comment(comment_id)
+def comment_delete(comment_id: str, user_id: str = ""):
+    """Delete a comment. Optionally verifies ownership with user_id."""
+    result = delete_comment(comment_id, user_id)
     if result is None:
-        return JSONResponse(content={"error": "Failed to delete comment"}, status_code=400)
+        return JSONResponse(content={"error": "Permission denied or comment not found"}, status_code=403)
     return JSONResponse(content={"success": True})
 
 

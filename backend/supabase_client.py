@@ -15,6 +15,7 @@ HEADERS = {
     "apikey": SUPABASE_KEY,
     "Authorization": f"Bearer {SUPABASE_KEY}",
     "Content-Type": "application/json",
+    "Prefer": "return=representation",
 }
 
 
@@ -51,6 +52,44 @@ def _request(method: str, table: str, params: dict = None, data: dict = None):
     except requests.RequestException as e:
         print(f"Supabase request failed: {e}")
         return None
+
+
+def _count(table: str, params: dict = None):
+    """Count rows in a table with filters. Returns int or 0."""
+    url = f"{SUPABASE_REST_URL}/{table}"
+    headers = {
+        **dict(HEADERS),
+        "Prefer": "count=exact",
+        "Range": "0-0",
+    }
+    if params:
+        query_params = []
+        for key, value in params.items():
+            if isinstance(value, (list, tuple)):
+                for v in value:
+                    query_params.append(f"{key}=eq.{v}")
+            else:
+                query_params.append(f"{key}=eq.{value}")
+        if query_params:
+            url += "?" + "&".join(query_params)
+
+    try:
+        response = requests.get(url, headers=headers, timeout=10)
+        if response.status_code in (200, 201, 204):
+            content_range = response.headers.get("content-range", "")
+            # Format like "0-0/5" or "*/5"
+            if "/" in content_range:
+                total = content_range.split("/")[1]
+                try:
+                    return int(total)
+                except ValueError:
+                    pass
+            return len(response.json()) if response.text.strip() else 0
+        print(f"Supabase count error {response.status_code}: {response.text}")
+        return 0
+    except requests.RequestException as e:
+        print(f"Supabase count request failed: {e}")
+        return 0
 
 
 # ============ PROFILES ============
@@ -199,19 +238,36 @@ def get_posts(user_id: str = "", post_type: str = "", limit: int = 50,
 
     # Search in title, content, crop_name, disease_name
     if search:
-        query_parts.append(f"or=(title.ilike.%{search}%,content.ilike.%{search}%,crop_name.ilike.%{search}%,disease_name.ilike.%{search}%)")
+        query_parts.append(f"or=(title.ilike.%{search}%,content.ilike.%{search}%,crop_name.ilike.%{search}%,disease_name.ilike.%{search}%,location.ilike.%{search}%)")
 
     if query_parts:
         url += "?" + "&".join(query_parts)
 
-    # Sort
-    sort_col = "created_at.desc" if sort == "latest" else "likes_count.desc"
+    # Sort - newest, oldest, popular (by likes)
+    if sort == "oldest":
+        sort_col = "created_at.asc"
+    elif sort == "popular":
+        sort_col = "likes_count.desc,created_at.desc"
+    else:  # latest
+        sort_col = "created_at.desc"
     url += ("&" if query_parts else "?") + f"order={sort_col}&limit={limit}"
 
     try:
         response = requests.get(url, headers=headers, timeout=10)
         if response.status_code == 200:
-            return response.json()
+            posts = response.json()
+            # Enrich each post with actual like count and comment count
+            enriched = []
+            for post in posts:
+                post_id = str(post.get("id", ""))
+                # Count actual likes from post_likes table
+                real_likes = _count("post_likes", {"post_id": post_id})
+                # Count actual comments from comments table
+                real_comments = _count("comments", {"post_id": post_id})
+                post["likes_count"] = real_likes
+                post["comments_count"] = real_comments
+                enriched.append(post)
+            return enriched
         print(f"Supabase error {response.status_code}: {response.text}")
         return None
     except requests.RequestException as e:
@@ -241,7 +297,11 @@ def create_post(user_id: str, post_type: str, title: str, content: str,
         "likes_count": 0,
         "comments_count": 0,
     }
-    return _request("POST", "posts", data=data)
+    result = _request("POST", "posts", data=data)
+    # If insert returned a list (due to Prefer: return=representation), return first
+    if isinstance(result, list):
+        return result[0] if result else result
+    return result
 
 
 def update_post(post_id: str, updates: dict):
@@ -249,20 +309,49 @@ def update_post(post_id: str, updates: dict):
     return _request("PATCH", "posts", params={"id": post_id}, data=updates)
 
 
-def delete_post(post_id: str):
-    """Delete a post."""
+def delete_post(post_id: str, user_id: str = ""):
+    """Delete a post. Optionally verify ownership with user_id."""
+    if user_id:
+        # Verify the post belongs to this user
+        post = _request("GET", "posts", params={"id": post_id})
+        if isinstance(post, list) and post:
+            if str(post[0].get("user_id", "")) != str(user_id):
+                print(f"Permission denied: user {user_id} cannot delete post {post_id}")
+                return None
+        else:
+            print(f"Post {post_id} not found")
+            return None
+    # Delete associated comments first
+    comments = _request("GET", "comments", params={"post_id": post_id})
+    if isinstance(comments, list):
+        for c in comments:
+            _request("DELETE", "comments", params={"id": c.get("id", "")})
+    # Delete associated likes
+    likes = _request("GET", "post_likes", params={"post_id": post_id})
+    if isinstance(likes, list):
+        for l in likes:
+            _request("DELETE", "post_likes", params={"id": l.get("id", "")})
     return _request("DELETE", "posts", params={"id": post_id})
 
 
 def get_comments(post_id: str):
-    """Get comments for a post."""
+    """Get comments for a post with user info."""
     url = f"{SUPABASE_REST_URL}/comments"
     headers = dict(HEADERS)
     url += f"?post_id=eq.{post_id}&order=created_at.asc"
     try:
         response = requests.get(url, headers=headers, timeout=10)
         if response.status_code == 200:
-            return response.json()
+            comments = response.json()
+            # Enrich comments with user profile info
+            enriched = []
+            for c in comments:
+                uid = str(c.get("user_id", ""))
+                profile = get_profile(uid)
+                c["user_name"] = profile.get("name", "") if profile else ""
+                c["user_village"] = profile.get("village", "") if profile else ""
+                enriched.append(c)
+            return enriched
         print(f"Supabase error {response.status_code}: {response.text}")
         return None
     except requests.RequestException as e:
@@ -270,8 +359,18 @@ def get_comments(post_id: str):
         return None
 
 
-def delete_comment(comment_id: str):
-    """Delete a comment."""
+def delete_comment(comment_id: str, user_id: str = ""):
+    """Delete a comment. Optionally verify ownership with user_id."""
+    if user_id:
+        # Verify the comment belongs to this user
+        comment = _request("GET", "comments", params={"id": comment_id})
+        if isinstance(comment, list) and comment:
+            if str(comment[0].get("user_id", "")) != str(user_id):
+                print(f"Permission denied: user {user_id} cannot delete comment {comment_id}")
+                return None
+        else:
+            print(f"Comment {comment_id} not found")
+            return None
     return _request("DELETE", "comments", params={"id": comment_id})
 
 
@@ -283,39 +382,42 @@ def create_comment(post_id: str, user_id: str, content: str):
         "content": content,
     }
     result = _request("POST", "comments", data=data)
+    # Update the comments_count field for backward compat, but get_posts always uses _count
     if result:
-        # Increment comments count on post
-        post = _request("GET", "posts", params={"id": post_id})
-        if isinstance(post, list) and post:
-            current = post[0].get("comments_count", 0) or 0
-            _request("PATCH", "posts", params={"id": post_id}, data={"comments_count": current + 1})
+        try:
+            real_count = _count("comments", {"post_id": post_id})
+            _request("PATCH", "posts", params={"id": post_id}, data={"comments_count": real_count})
+        except Exception as e:
+            print(f"Failed to update comments_count: {e}")
     return result
 
 
 def like_post(post_id: str, user_id: str):
-    """Like a post."""
+    """Like a post. Uses post_likes table with UNIQUE constraint."""
     # Check if already liked
     existing = _request("GET", "post_likes", params={"post_id": post_id, "user_id": user_id})
     if isinstance(existing, list) and existing:
-        # Unlike
+        # Unlike - delete the like record
         _request("DELETE", "post_likes", params={"post_id": post_id, "user_id": user_id})
-        post = _request("GET", "posts", params={"id": post_id})
-        current = 0
-        if isinstance(post, list) and post:
-            current = post[0].get("likes_count", 0) or 0
-        _request("PATCH", "posts", params={"id": post_id}, data={"likes_count": max(0, current - 1)})
-        return {"liked": False, "likes_count": max(0, current - 1)}
+        # Update likes_count field for backward compat
+        try:
+            real_count = _count("post_likes", {"post_id": post_id})
+            _request("PATCH", "posts", params={"id": post_id}, data={"likes_count": real_count})
+        except Exception as e:
+            print(f"Failed to update likes_count: {e}")
+        return {"liked": False, "likes_count": _count("post_likes", {"post_id": post_id})}
 
-    # Like
+    # Like - insert into post_likes
     data = {"post_id": post_id, "user_id": user_id}
     result = _request("POST", "post_likes", data=data)
     if result:
-        post = _request("GET", "posts", params={"id": post_id})
-        current = 0
-        if isinstance(post, list) and post:
-            current = post[0].get("likes_count", 0) or 0
-        _request("PATCH", "posts", params={"id": post_id}, data={"likes_count": current + 1})
-        return {"liked": True, "likes_count": current + 1}
+        # Update likes_count field for backward compat
+        try:
+            real_count = _count("post_likes", {"post_id": post_id})
+            _request("PATCH", "posts", params={"id": post_id}, data={"likes_count": real_count})
+        except Exception as e:
+            print(f"Failed to update likes_count: {e}")
+        return {"liked": True, "likes_count": _count("post_likes", {"post_id": post_id})}
     return result
 
 
