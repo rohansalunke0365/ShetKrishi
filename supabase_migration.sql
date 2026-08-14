@@ -122,6 +122,9 @@ CREATE TABLE IF NOT EXISTS post_likes (
     UNIQUE (post_id, user_id)
 );
 
+CREATE INDEX IF NOT EXISTS idx_post_likes_post ON post_likes (post_id);
+CREATE INDEX IF NOT EXISTS idx_post_likes_user ON post_likes (user_id);
+
 
 -- ============ FARM ECONOMY (Profit/Loss) ============
 
@@ -197,6 +200,13 @@ CREATE TABLE IF NOT EXISTS disease_detections (
 
 CREATE INDEX IF NOT EXISTS idx_disease_user ON disease_detections (user_id);
 
+
+-- ============ STORAGE BUCKET FOR POST IMAGES ============
+-- Run this in Supabase Dashboard → Storage → New Bucket:
+--   Name: post-images
+--   Public: YES
+--   File size limit: 5MB
+--   Allowed MIME types: image/*
 
 -- ============ ROW LEVEL SECURITY (safe defaults) ============
 -- Note: The backend uses the service_role key which bypasses RLS.
