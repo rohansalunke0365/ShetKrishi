@@ -58,6 +58,20 @@ async function fetchAPI(url, options = {}) {
     return response.json();
 }
 
+/* ---------- Image URL Helper ---------- */
+// Resolves relative image paths (like /uploads/...) against the backend API URL
+function resolveImageUrl(url) {
+    if (!url) return "";
+    // If it's already a full URL (http, https, data), use as-is
+    if (/^(https?:|data:)/i.test(url)) return url;
+    // If it starts with /uploads/, prepend the backend base URL
+    if (url.startsWith("/uploads/")) return `${API_BASE}${url}`;
+    // If it's a Supabase storage path, return as-is
+    if (url.startsWith("http")) return url;
+    // Fallback: prepend backend base
+    return `${API_BASE}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
 /* ---------- Skeleton Loader ---------- */
 function skeletonLoader() {
     return `
@@ -338,7 +352,7 @@ function renderMyFarm() {
                 </div>
                 <div id="cropsList">
                     ${userCrops.length === 0
-                        ? '<p style="color:var(--text-muted);font-size:0.9rem;">No crops added yet. Add crops from onboarding or below.</p>'
+                        ? '<p style="color:var(--text-muted);font-size:0.9rem;">No crops added yet. Add a new crop below.</p>'
                         : userCrops.map((crop, i) => `
                             <div class="result-card" style="padding:12px;margin-bottom:8px;">
                                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -347,15 +361,97 @@ function renderMyFarm() {
                                         <div style="font-size:0.8rem;color:var(--text-muted);">
                                             ${crop.planted_date ? "Planted: " + crop.planted_date : ""}
                                             ${crop.expected_harvest_date ? " · Harvest: " + crop.expected_harvest_date : ""}
-                                            · ${crop.crop_stage}
+                                            · Stage: <span id="stage-${crop.id}" style="font-weight:600;color:var(--green-700);">${crop.crop_stage}</span>
                                         </div>
                                     </div>
-                                    <span class="action-badge action-${crop.status === "active" ? "IRRIGATE" : "WATCH"}">${crop.status}</span>
+                                    <div style="display:flex;gap:6px;align-items:center;">
+                                        <select id="updstage-${crop.id}" style="padding:4px 8px;font-size:0.75rem;border-radius:6px;border:1px solid var(--green-200);background:var(--surface-alt);">
+                                            <option value="germination" ${crop.crop_stage === "germination" ? "selected" : ""}>Germination</option>
+                                            <option value="vegetative" ${crop.crop_stage === "vegetative" ? "selected" : ""}>Vegetative</option>
+                                            <option value="flowering" ${crop.crop_stage === "flowering" ? "selected" : ""}>Flowering</option>
+                                            <option value="maturity" ${crop.crop_stage === "maturity" ? "selected" : ""}>Maturity</option>
+                                            <option value="harvest" ${crop.crop_stage === "harvest" ? "selected" : ""}>Harvest</option>
+                                        </select>
+                                        <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem;background:var(--green-600);color:white;border:none;border-radius:6px;cursor:pointer;" onclick="updateCropStage('${crop.id}')">Update Stage</button>
+                                        <button class="btn-secondary" style="padding:4px 10px;font-size:0.75rem;background:var(--danger);color:white;border:none;border-radius:6px;cursor:pointer;" onclick="markCropHarvested('${crop.id}')">Harvested</button>
+                                        <span class="action-badge action-${crop.status === "active" ? "IRRIGATE" : "WATCH"}">${crop.status}</span>
+                                    </div>
                                 </div>
                             </div>
                         `).join("")
                     }
                 </div>
+            </div>
+
+            <div class="section-card" style="margin-top:20px;">
+                <div class="section-card-header">
+                    <h3>➕ Add New Crop</h3>
+                    <div class="section-icon">${icon("sprout")}</div>
+                </div>
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:12px;">Crop ended? Start a new crop by adding it below.</p>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Crop Name</label>
+                        <select id="newcrop-name">
+                            <option value="onion">Onion</option>
+                            <option value="wheat">Wheat</option>
+                            <option value="maize">Maize</option>
+                            <option value="rice">Rice</option>
+                            <option value="cotton">Cotton</option>
+                            <option value="sugarcane">Sugarcane</option>
+                            <option value="tomato">Tomato</option>
+                            <option value="potato">Potato</option>
+                            <option value="groundnut">Groundnut</option>
+                            <option value="soybean">Soybean</option>
+                            <option value="chilli">Chilli</option>
+                            <option value="grapes">Grapes</option>
+                            <option value="pomegranate">Pomegranate</option>
+                            <option value="banana">Banana</option>
+                            <option value="tur">Tur (Arhar)</option>
+                            <option value="gram">Gram (Chickpea)</option>
+                            <option value="jowar">Jowar</option>
+                            <option value="bajra">Bajra</option>
+                            <option value="turmeric">Turmeric</option>
+                            <option value="ginger">Ginger</option>
+                            <option value="cabbage">Cabbage</option>
+                            <option value="cauliflower">Cauliflower</option>
+                            <option value="brinjal">Brinjal</option>
+                            <option value="okra">Okra (Bhindi)</option>
+                            <option value="coriander">Coriander</option>
+                            <option value="fenugreek">Fenugreek</option>
+                            <option value="moong">Moong</option>
+                            <option value="urad">Urad</option>
+                            <option value="sunflower">Sunflower</option>
+                            <option value="safflower">Safflower</option>
+                            <option value="citrus">Citrus (Orange/Lemon)</option>
+                            <option value="strawberry">Strawberry</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Variety</label>
+                        <input type="text" id="newcrop-variety" placeholder="e.g., N-53, Phule">
+                    </div>
+                    <div class="form-group">
+                        <label>Planted Date</label>
+                        <input type="date" id="newcrop-planted">
+                    </div>
+                    <div class="form-group">
+                        <label>Expected Harvest</label>
+                        <input type="date" id="newcrop-harvest">
+                    </div>
+                    <div class="form-group">
+                        <label>Current Stage</label>
+                        <select id="newcrop-stage">
+                            <option value="germination">Germination</option>
+                            <option value="vegetative" selected>Vegetative</option>
+                            <option value="flowering">Flowering</option>
+                            <option value="maturity">Maturity</option>
+                            <option value="harvest">Harvest</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="addNewCrop()">➕ Add Crop</button>
+                <div id="newcrop-result"></div>
             </div>
         </div>
     `;
@@ -457,6 +553,100 @@ async function saveFarmProfile() {
         setTimeout(() => router(), 500);
     } catch (e) {
         document.getElementById("farm-save-result").innerHTML = errorState(e.message || "Failed to save");
+    }
+}
+
+/* ---------- Crop Management: Update Stage / Harvested / Add New ---------- */
+async function updateCropStage(cropId) {
+    const select = document.getElementById(`updstage-${cropId}`);
+    const newStage = select.value;
+    try {
+        const { error } = await supabaseClient
+            .from("crops")
+            .update({ crop_stage: newStage })
+            .eq("id", cropId);
+        if (error) throw error;
+
+        // Update UI immediately
+        const stageSpan = document.getElementById(`stage-${cropId}`);
+        if (stageSpan) {
+            stageSpan.textContent = newStage;
+        }
+        // Show success
+        const card = select.closest(".result-card");
+        if (card) {
+            const existing = card.querySelector(".crop-update-msg");
+            if (existing) existing.remove();
+            const msg = document.createElement("div");
+            msg.className = "crop-update-msg";
+            msg.style.cssText = "color:var(--green-600);font-size:0.75rem;margin-top:4px;";
+            msg.textContent = "✅ Stage updated to " + newStage;
+            card.querySelector("div").appendChild(msg);
+            setTimeout(() => msg.remove(), 3000);
+        }
+
+        // Refresh crops for dashboard
+        await loadUserData();
+    } catch (e) {
+        alert("Failed to update crop stage: " + e.message);
+    }
+}
+
+async function markCropHarvested(cropId) {
+    if (!confirm("Mark this crop as harvested? It will be moved to harvest status.")) return;
+    try {
+        const { error } = await supabaseClient
+            .from("crops")
+            .update({ crop_stage: "harvest", status: "harvested" })
+            .eq("id", cropId);
+        if (error) throw error;
+        await loadUserData();
+        router();
+    } catch (e) {
+        alert("Failed to mark crop as harvested: " + e.message);
+    }
+}
+
+async function addNewCrop() {
+    const crop_name = document.getElementById("newcrop-name").value;
+    const variety = document.getElementById("newcrop-variety").value;
+    const planted_date = document.getElementById("newcrop-planted").value;
+    const expected_harvest_date = document.getElementById("newcrop-harvest").value;
+    const crop_stage = document.getElementById("newcrop-stage").value;
+
+    if (!crop_name) {
+        document.getElementById("newcrop-result").innerHTML = errorState("Please select a crop.");
+        return;
+    }
+
+    try {
+        const { error } = await supabaseClient
+            .from("crops")
+            .insert({
+                user_id: currentUser.id,
+                farm_id: userFarms[0]?.id || "",
+                crop_name,
+                variety,
+                planted_date,
+                expected_harvest_date,
+                crop_stage,
+                status: "active",
+            });
+        if (error) throw error;
+
+        document.getElementById("newcrop-result").innerHTML = `
+            <div class="error-state" style="background:var(--success-bg);border-color:var(--green-200);color:var(--success);">
+                ${icon("check")} <span>✅ ${crop_name} added successfully!</span>
+            </div>
+        `;
+        document.getElementById("newcrop-variety").value = "";
+        document.getElementById("newcrop-planted").value = "";
+        document.getElementById("newcrop-harvest").value = "";
+
+        await loadUserData();
+        setTimeout(() => router(), 800);
+    } catch (e) {
+        document.getElementById("newcrop-result").innerHTML = errorState("Failed to add crop: " + e.message);
     }
 }
 
@@ -629,6 +819,17 @@ async function loadIrrigation() {
         const url = `${API_BASE}/api/irrigation?district=${encodeURIComponent(district)}&village=${encodeURIComponent(village)}&block=${encodeURIComponent(block)}&state=${encodeURIComponent(state)}&crop=${encodeURIComponent(crop)}&crop_stage=${stage}&days_since_irrigation=${days}&soil_moisture=${moisture}`;
         const data = await fetchAPI(url);
 
+        let aiPlan = "";
+        if (data.ai_enhanced && data.ai_irrigation_plan) {
+            aiPlan = `
+                <div class="ai-plan-card" style="margin-top:16px;padding:16px;border-left:4px solid var(--green-500);background:var(--info-bg);border-radius:8px;">
+                    <h3 style="font-size:0.95rem;font-weight:700;margin-bottom:8px;color:var(--green-700);">🤖 AI Irrigation Plan</h3>
+                    <p style="font-size:0.9rem;line-height:1.6;white-space:pre-wrap;">${data.ai_irrigation_plan}</p>
+                    <p style="font-size:0.7rem;color:var(--text-muted);margin-top:8px;">Generated for your ${data.village || data.district} field</p>
+                </div>
+            `;
+        }
+
         results.innerHTML = `
             <div class="result-card">
                 <span class="action-badge action-${data.action.replace(" ", "-")}">${data.action}</span>
@@ -637,6 +838,7 @@ async function loadIrrigation() {
                 <p><strong>${t("irrigation.stage")}:</strong> ${data.crop_stage} | <strong>${t("cropRec.waterNeed")}:</strong> ${data.daily_water_need_mm} mm/day</p>
                 ${data.rain_expected_next_2_days ? `<p>🌧️ ${t("dashboard.rainExpected")}: ${data.rain_dates.join(", ")}</p>` : ""}
             </div>
+            ${aiPlan}
         `;
     } catch (e) {
         results.innerHTML = errorState(t("common.backendError"));
@@ -680,27 +882,9 @@ function renderFertilizer() {
                         </select>
                     </div>
                 </div>
-                <details class="soil-report-toggle">
-                    <summary>${t("fertilizer.soilReport")}</summary>
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label>${t("fertilizer.nitrogen")}</label>
-                            <input type="number" id="fert-n" placeholder="e.g., 300">
-                        </div>
-                        <div class="form-group">
-                            <label>${t("fertilizer.phosphorous")}</label>
-                            <input type="number" id="fert-p" placeholder="e.g., 20">
-                        </div>
-                        <div class="form-group">
-                            <label>${t("fertilizer.potassium")}</label>
-                            <input type="number" id="fert-k" placeholder="e.g., 200">
-                        </div>
-                        <div class="form-group">
-                            <label>${t("fertilizer.ph")}</label>
-                            <input type="number" id="fert-ph" placeholder="e.g., 6.5" step="0.1">
-                        </div>
-                    </div>
-                </details>
+                <p style="font-size:0.85rem;color:var(--text-muted);margin-top:8px;margin-bottom:12px;">
+                    💡 Use simple fertilizer advice based on your crop stage and soil type.
+                </p>
                 <button class="btn-primary" onclick="loadFertilizer()">${t("fertilizer.getAdvice")}</button>
                 <div id="fertilizer-results" style="margin-top:20px;"></div>
             </div>
@@ -712,20 +896,13 @@ async function loadFertilizer() {
     const crop = document.getElementById("fert-crop").value;
     const stage = document.getElementById("fert-stage").value;
     const soil = document.getElementById("fert-soil").value;
-    const n = document.getElementById("fert-n").value;
-    const p = document.getElementById("fert-p").value;
-    const k = document.getElementById("fert-k").value;
-    const ph = document.getElementById("fert-ph").value;
 
     const results = document.getElementById("fertilizer-results");
     results.innerHTML = skeletonLoader();
 
     try {
+        // Simple fertilizer advice - no NPK required
         let url = `${API_BASE}/api/fertilizer?crop=${encodeURIComponent(crop)}&stage=${stage}&soil_type=${soil}`;
-        if (n) url += `&nitrogen=${n}`;
-        if (p) url += `&phosphorus=${p}`;
-        if (k) url += `&potassium=${k}`;
-        if (ph) url += `&ph=${ph}`;
 
         const data = await fetchAPI(url);
 
@@ -1252,19 +1429,114 @@ async function renderConnect() {
                     <label>${t("connect.content")}</label>
                     <textarea id="post-content" rows="3" placeholder="Share your experience..."></textarea>
                 </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label>${t("connect.attachImage")} 📷</label>
+                    <div class="upload-area" id="postUploadArea" style="padding:16px;text-align:center;cursor:pointer;">
+                        <div class="upload-icon" style="font-size:1.5rem;">📷</div>
+                        <p style="font-size:0.85rem;color:var(--text-muted);margin:4px 0 0;">${t("connect.attachImageHint")}</p>
+                        <input type="file" id="post-image" accept="image/*" style="display:none;">
+                    </div>
+                    <div id="post-image-preview" style="margin-top:8px;"></div>
+                </div>
                 <button class="btn-primary" onclick="createPost()">${t("connect.post")}</button>
                 <div id="post-result"></div>
+            </div>
+            <div class="section-card" style="margin-bottom:20px;">
+                <div class="section-card-header">
+                    <h3>${t("connect.searchTitle")} 🔍</h3>
+                    <div class="section-icon">${icon("search")}</div>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>${t("connect.search")}</label>
+                        <input type="text" id="post-search" placeholder="${t("connect.searchPlaceholder")}" value="${window._postSearch || ""}">
+                    </div>
+                    <div class="form-group">
+                        <label>${t("connect.scope")}</label>
+                        <select id="post-scope">
+                            <option value="all">${t("connect.scopeAll")} — ${t("connect.scopeDistrict")}</option>
+                            <option value="block" ${window._postScope === "block" ? "selected" : ""}>${t("connect.scopeBlock")}</option>
+                            <option value="village" ${window._postScope === "village" ? "selected" : ""}>${t("connect.scopeVillage")}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>${t("connect.sortBy")}</label>
+                        <select id="post-sort">
+                            <option value="latest">${t("connect.sortNewest")}</option>
+                            <option value="oldest">${t("connect.sortOldest")}</option>
+                            <option value="popular">${t("connect.sortPopular")}</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn-secondary" onclick="applyPostFilters()">${t("connect.applyFilters")}</button>
             </div>
             <div id="posts-list">${skeletonLoader()}</div>
         </div>
     `;
+
+    // Bind image upload area
+    const uploadArea = document.getElementById("postUploadArea");
+    const fileInput = document.getElementById("post-image");
+    uploadArea.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+        if (fileInput.files.length) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById("post-image-preview").innerHTML = `
+                    <div style="position:relative;display:inline-block;">
+                        <img src="${e.target.result}" alt="Post image" style="max-width:200px;border-radius:8px;">
+                        <button onclick="removePostImage()" style="position:absolute;top:-8px;right:-8px;background:var(--danger);color:white;border:none;border-radius:50%;width:24px;height:24px;cursor:pointer;font-size:12px;">✕</button>
+                    </div>
+                `;
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+    });
+
+    loadPosts();
+}
+
+function removePostImage() {
+    document.getElementById("post-image").value = "";
+    document.getElementById("post-image-preview").innerHTML = "";
+}
+
+function applyPostFilters() {
+    window._postSearch = document.getElementById("post-search").value.trim();
+    window._postScope = document.getElementById("post-scope").value;
     loadPosts();
 }
 
 async function loadPosts() {
     const postsList = document.getElementById("posts-list");
     try {
-        const data = await fetchAPI(`${API_BASE}/api/posts?limit=50`);
+        // Build query params
+        const params = new URLSearchParams();
+        params.append("limit", "50");
+
+        // Search
+        const search = window._postSearch || "";
+        if (search) params.append("search", search);
+
+        // Scope filter
+        const scope = window._postScope || "all";
+        if (userProfile) {
+            if (scope === "village" && userProfile.village) {
+                params.append("village", userProfile.village);
+            } else if (scope === "block" && userProfile.block) {
+                params.append("block", userProfile.block);
+            } else {
+                // District scope (default) - filter by user's district
+                if (userProfile.district) params.append("district", userProfile.district);
+            }
+        }
+
+        // Sort
+        const sortSelect = document.getElementById("post-sort");
+        const sort = sortSelect ? sortSelect.value : "latest";
+        params.append("sort", sort);
+
+        const data = await fetchAPI(`${API_BASE}/api/posts?${params.toString()}`);
         if (!data || data.length === 0) {
             postsList.innerHTML = `
                 <div class="empty-state">
@@ -1275,32 +1547,54 @@ async function loadPosts() {
             return;
         }
 
-        postsList.innerHTML = data.map((post) => `
-            <div class="result-card" style="margin-bottom:16px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                    <div>
-                        <span class="action-badge" style="background:var(--info-bg);color:var(--info);margin:0;">${post.post_type}</span>
-                        ${post.crop_name ? `<span class="action-badge" style="background:var(--success-bg);color:var(--success);margin:0 0 0 8px;">🌾 ${post.crop_name}</span>` : ""}
-                    </div>
-                    <span style="font-size:0.8rem;color:var(--text-muted);">${post.location || ""}</span>
+        const currentUserId = currentUser?.id || "";
+
+        postsList.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;">' + data.map((post) => {
+            const isOwner = String(post.user_id) === String(currentUserId);
+            const postTypeLabel = post.post_type ? post.post_type.replace(/_/g, " ") : "post";
+            const postImage = post.image_url ? resolveImageUrl(post.image_url) : "";
+            const postDate = post.created_at ? new Date(post.created_at).toLocaleDateString() : "";
+            // YouTube-style square card: square image on top, title below, then actions, then description
+            return `
+            <div class="result-card" style="margin-bottom:0;display:flex;flex-direction:column;overflow:hidden;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,0.08);">
+                <!-- Square thumbnail (aspect-ratio 1:1, image fills properly with object-fit:cover) -->
+                <div style="position:relative;width:100%;aspect-ratio:1/1;background:var(--surface-alt);overflow:hidden;cursor:pointer;" onclick="window.open('${postImage || ""}','_blank')">
+                    ${postImage ? `<img src="${postImage}" alt="Post image" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy">` : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;color:var(--text-muted);">${icon("connect")}</div>`}
+                    <!-- Type badge overlay on image -->
+                    <span class="action-badge" style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,0.65);color:white;margin:0;">${postTypeLabel}</span>
+                    <!-- Delete button overlay for owner -->
+                    ${isOwner ? `<button class="btn-danger" style="position:absolute;top:8px;right:8px;background:var(--danger);color:white;border:none;border-radius:6px;padding:4px 8px;font-size:0.75rem;cursor:pointer;" onclick="event.stopPropagation();deletePost('${post.id}')">🗑️</button>` : ""}
+                    <!-- Date overlay bottom-right -->
+                    <span style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.65);color:white;font-size:0.7rem;border-radius:4px;padding:2px 6px;">${postDate}</span>
                 </div>
-                <h3 style="margin-bottom:8px;">${post.title}</h3>
-                <p style="margin-bottom:12px;">${post.content}</p>
-                ${post.disease_name ? `<p style="color:var(--danger);font-weight:600;margin-bottom:8px;">🦠 ${post.disease_name}</p>` : ""}
-                ${post.symptoms ? `<p style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">Symptoms: ${post.symptoms}</p>` : ""}
-                <div style="display:flex;gap:12px;margin-top:12px;">
-                    <button class="btn-secondary" style="padding:6px 12px;font-size:0.8rem;" onclick="likePost('${post.id}')">👍 ${post.likes_count || 0}</button>
-                    <button class="btn-secondary" style="padding:6px 12px;font-size:0.8rem;" onclick="toggleComments('${post.id}')">💬 ${post.comments_count || 0}</button>
+                <!-- Title below image (like YouTube) -->
+                <div style="padding:12px 14px 0;">
+                    <h3 style="font-size:0.95rem;font-weight:600;margin:0 0 6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${post.title}</h3>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+                        ${post.crop_name ? `<span class="action-badge" style="background:var(--success-bg);color:var(--success);margin:0;">🌾 ${post.crop_name}</span>` : ""}
+                        ${post.location ? `<span class="action-badge" style="background:var(--surface-alt);color:var(--text-muted);margin:0;">📍 ${post.location}</span>` : ""}
+                    </div>
+                </div>
+                <!-- Like & Comment actions (like YouTube action bar) -->
+                <div style="display:flex;gap:8px;padding:0 14px;margin-bottom:10px;">
+                    <button class="btn-secondary" style="padding:6px 12px;font-size:0.8rem;flex:1;" onclick="likePost('${post.id}')">👍 ${post.likes_count ?? 0}</button>
+                    <button class="btn-secondary" style="padding:6px 12px;font-size:0.8rem;flex:1;" onclick="toggleComments('${post.id}')">💬 ${post.comments_count ?? 0}</button>
+                </div>
+                <!-- Description below actions (like YouTube description) -->
+                <div style="padding:0 14px 12px;">
+                    <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${post.content}</p>
+                    ${post.disease_name ? `<p style="color:var(--danger);font-weight:600;margin:0 0 4px;font-size:0.8rem;">🦠 ${post.disease_name}</p>` : ""}
+                    ${post.symptoms ? `<p style="font-size:0.75rem;color:var(--text-muted);margin:0;">${t("connect.symptoms")}: ${post.symptoms}</p>` : ""}
                 </div>
                 <div id="comments-${post.id}" style="display:none;margin-top:12px;">
                     <div class="form-group" style="margin-bottom:8px;">
-                        <input type="text" id="comment-input-${post.id}" placeholder="Add a comment...">
+                        <input type="text" id="comment-input-${post.id}" placeholder="${t("connect.addComment")}...">
                     </div>
                     <button class="btn-primary" style="padding:8px 16px;font-size:0.85rem;" onclick="addComment('${post.id}')">${t("connect.comment")}</button>
                     <div id="comments-list-${post.id}" style="margin-top:12px;"></div>
                 </div>
             </div>
-        `).join("");
+        `}).join("") + '</div>';
     } catch (e) {
         postsList.innerHTML = errorState(t("common.backendError"));
     }
@@ -1312,6 +1606,7 @@ async function createPost() {
     const content = document.getElementById("post-content").value;
     const crop_name = document.getElementById("post-crop").value;
     const location = document.getElementById("post-location").value;
+    const imageFile = document.getElementById("post-image")?.files?.[0];
 
     if (!title || !content) {
         document.getElementById("post-result").innerHTML = errorState("Please fill in title and content.");
@@ -1326,6 +1621,31 @@ async function createPost() {
         formData.append("content", content);
         formData.append("crop_name", crop_name);
         formData.append("location", location);
+        formData.append("village", userProfile?.village || "");
+        formData.append("block", userProfile?.block || "");
+        formData.append("district", userProfile?.district || "");
+        formData.append("state", userProfile?.state || "");
+
+        let imageUrl = "";
+        if (imageFile) {
+            // Upload the image to Supabase Storage
+            const fileName = `post-${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.]/g, "_")}`;
+            const { data: uploadData, error: uploadError } = await supabaseClient.storage
+                .from("post-images")
+                .upload(fileName, imageFile, {
+                    cacheControl: "3600",
+                    upsert: false,
+                });
+            if (uploadError) {
+                console.error("Image upload error:", uploadError);
+                // Fallback: upload to backend
+                formData.append("image", imageFile);
+            } else {
+                imageUrl = supabaseClient.storage.from("post-images").getPublicUrl(fileName).data.publicUrl;
+            }
+        }
+
+        formData.append("image_url", imageUrl);
 
         const response = await fetch(`${API_BASE}/api/posts`, { method: "POST", body: formData });
         if (!response.ok) throw new Error("Failed to create post");
@@ -1338,9 +1658,42 @@ async function createPost() {
         document.getElementById("post-title").value = "";
         document.getElementById("post-content").value = "";
         document.getElementById("post-crop").value = "";
+        document.getElementById("post-image").value = "";
+        document.getElementById("post-image-preview").innerHTML = "";
         loadPosts();
     } catch (e) {
         document.getElementById("post-result").innerHTML = errorState(e.message);
+    }
+}
+
+async function deletePost(postId) {
+    if (!confirm(t("connect.confirmDelete"))) return;
+    try {
+        const url = `${API_BASE}/api/posts/${postId}?user_id=${encodeURIComponent(currentUser.id)}`;
+        const response = await fetch(url, { method: "DELETE" });
+        if (!response.ok) {
+            throw new Error("Failed to delete post");
+        }
+        loadPosts();
+    } catch (e) {
+        console.error("Failed to delete post:", e);
+        alert("Failed to delete post. Please try again.");
+    }
+}
+
+async function deleteComment(commentId, postId) {
+    if (!confirm(t("connect.confirmDelete"))) return;
+    try {
+        const url = `${API_BASE}/api/comments/${commentId}?user_id=${encodeURIComponent(currentUser.id)}`;
+        const response = await fetch(url, { method: "DELETE" });
+        if (!response.ok) {
+            throw new Error("Failed to delete comment");
+        }
+        loadComments(postId);
+        loadPosts();
+    } catch (e) {
+        console.error("Failed to delete comment:", e);
+        alert("Failed to delete comment. Please try again.");
     }
 }
 
@@ -1348,7 +1701,8 @@ async function likePost(postId) {
     try {
         const formData = new FormData();
         formData.append("user_id", currentUser.id);
-        await fetch(`${API_BASE}/api/posts/${postId}/like`, { method: "POST", body: formData });
+        const response = await fetch(`${API_BASE}/api/posts/${postId}/like`, { method: "POST", body: formData });
+        const data = await response.json();
         loadPosts();
     } catch (e) {
         console.error("Failed to like post:", e);
@@ -1367,15 +1721,27 @@ async function loadComments(postId) {
     try {
         const data = await fetchAPI(`${API_BASE}/api/posts/${postId}/comments`);
         const commentsList = document.getElementById(`comments-list-${postId}`);
+        if (!commentsList) return;
         if (!data || data.length === 0) {
             commentsList.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;">No comments yet.</p>';
             return;
         }
-        commentsList.innerHTML = data.map((c) => `
-            <div style="background:var(--surface-alt);border-radius:8px;padding:8px 12px;margin-bottom:8px;">
-                <p style="font-size:0.85rem;margin:0;">${c.content}</p>
-            </div>
-        `).join("");
+        const currentUserId = currentUser?.id || "";
+        commentsList.innerHTML = data.map((c) => {
+            const isOwner = String(c.user_id) === String(currentUserId);
+            return `
+                <div style="background:var(--surface-alt);border-radius:8px;padding:8px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                    <div style="flex:1;">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                            <strong style="font-size:0.8rem;color:var(--green-700);">${c.user_name || "Farmer"}</strong>
+                            ${c.user_village ? `<span style="font-size:0.7rem;color:var(--text-muted);">📍 ${c.user_village}</span>` : ""}
+                        </div>
+                        <p style="font-size:0.85rem;margin:0;">${c.content}</p>
+                    </div>
+                    ${isOwner ? `<button class="btn-danger" style="background:none;color:var(--danger);border:none;cursor:pointer;font-size:0.8rem;flex-shrink:0;" onclick="deleteComment('${c.id}', '${postId}')">🗑️</button>` : ""}
+                </div>
+            `;
+        }).join("");
     } catch (e) {
         console.error("Failed to load comments:", e);
     }
@@ -1723,10 +2089,43 @@ function renderSettings() {
                     <span class="settings-label">Email</span>
                     <span class="settings-value">${profile.email || ""}</span>
                 </div>
-                <div class="settings-row">
-                    <span class="settings-label">Location</span>
-                    <span class="settings-value">${profile.village || ""} ${profile.block ? ", " + profile.block : ""} ${profile.district ? ", " + profile.district : ""} ${profile.state ? ", " + profile.state : ""}</span>
+            </div>
+            <div class="settings-section">
+                <h3>📍 Update Location</h3>
+                <p class="settings-desc">Update your state, district, block, and village for accurate weather, market, and irrigation recommendations.</p>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>State</label>
+                        <select id="settings-state" onchange="settingsLoadDistricts()">
+                            <option value="">Select State</option>
+                            ${Object.keys(INDIA_LOCATIONS).sort().map((s) =>
+                                `<option value="${s}" ${profile.state === s ? "selected" : ""}>${s}</option>`
+                            ).join("")}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>District</label>
+                        <select id="settings-district" onchange="settingsLoadBlocks()">
+                            <option value="">Select District</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Block / Taluka</label>
+                        <select id="settings-block">
+                            <option value="">Select Block</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Village</label>
+                        <select id="settings-village" onchange="settingsVillageChange()">
+                            <option value="">Select Village</option>
+                            <option value="__other__">Other (type below)</option>
+                        </select>
+                        <input type="text" id="settings-village-other" style="margin-top:8px;display:none;" placeholder="Type village name">
+                    </div>
                 </div>
+                <button class="btn-primary" onclick="saveSettingsLocation()">Save Location</button>
+                <div id="settings-location-result"></div>
             </div>
             <div class="settings-section">
                 <h3>${t("settings.about")}</h3>
@@ -1738,6 +2137,109 @@ function renderSettings() {
             </div>
         </div>
     `;
+}
+
+/* ---------- Settings Location Update ---------- */
+function settingsLoadDistricts() {
+    const state = document.getElementById("settings-state").value;
+    const districtSelect = document.getElementById("settings-district");
+    const blockSelect = document.getElementById("settings-block");
+    districtSelect.innerHTML = '<option value="">Select District</option>';
+    blockSelect.innerHTML = '<option value="">Select Block</option>';
+    if (state && INDIA_LOCATIONS[state]) {
+        Object.keys(INDIA_LOCATIONS[state]).sort().forEach((d) => {
+            districtSelect.innerHTML += `<option value="${d}">${d}</option>`;
+        });
+    }
+    // Preselect user's district if matching
+    if (state === userProfile?.state && userProfile?.district && districtSelect) {
+        districtSelect.value = userProfile.district;
+        settingsLoadBlocks();
+    }
+}
+
+function settingsLoadBlocks() {
+    const state = document.getElementById("settings-state").value;
+    const district = document.getElementById("settings-district").value;
+    const blockSelect = document.getElementById("settings-block");
+    blockSelect.innerHTML = '<option value="">Select Block</option>';
+    if (state && district && INDIA_LOCATIONS[state]?.[district]) {
+        INDIA_LOCATIONS[state][district].forEach((b) => {
+            blockSelect.innerHTML += `<option value="${b}">${b}</option>`;
+        });
+    }
+    // Preselect block if matching
+    if (state === userProfile?.state && district === userProfile?.district && userProfile?.block && blockSelect) {
+        blockSelect.value = userProfile.block;
+    }
+    // Load villages
+    const villageSelect = document.getElementById("settings-village");
+    if (villageSelect) {
+        villageSelect.innerHTML = '<option value="">Select Village</option>';
+        if (district && VILLAGE_SUGGESTIONS[district]) {
+            VILLAGE_SUGGESTIONS[district].forEach((v) => {
+                villageSelect.innerHTML += `<option value="${v}">${v}</option>`;
+            });
+        }
+        villageSelect.innerHTML += '<option value="__other__">Other (type below)</option>';
+        if (userProfile?.village && VILLAGE_SUGGESTIONS[district]?.includes(userProfile.village)) {
+            villageSelect.value = userProfile.village;
+        } else if (userProfile?.village) {
+            villageSelect.value = "__other__";
+            document.getElementById("settings-village-other").value = userProfile.village;
+            document.getElementById("settings-village-other").style.display = "block";
+        }
+    }
+}
+
+function settingsVillageChange() {
+    const select = document.getElementById("settings-village");
+    const otherInput = document.getElementById("settings-village-other");
+    if (select && otherInput) {
+        otherInput.style.display = select.value === "__other__" ? "block" : "none";
+    }
+}
+
+async function saveSettingsLocation() {
+    const state = document.getElementById("settings-state").value;
+    const district = document.getElementById("settings-district").value;
+    const block = document.getElementById("settings-block").value;
+    const villageSelect = document.getElementById("settings-village");
+    const otherInput = document.getElementById("settings-village-other");
+    const village = villageSelect.value === "__other__" ? (otherInput.value || "") : villageSelect.value;
+
+    if (!state || !district) {
+        document.getElementById("settings-location-result").innerHTML = errorState("Please select State and District.");
+        return;
+    }
+
+    try {
+        // Update profile
+        const { error: profileError } = await supabaseClient
+            .from("profiles")
+            .update({ state, district, block, village })
+            .eq("id", currentUser.id);
+        if (profileError) throw profileError;
+
+        // Update farm if exists
+        if (userFarms[0]) {
+            const { error: farmError } = await supabaseClient
+                .from("farms")
+                .update({ state, district, block, village })
+                .eq("id", userFarms[0].id);
+            if (farmError) throw farmError;
+        }
+
+        await loadUserData();
+        document.getElementById("settings-location-result").innerHTML = `
+            <div class="error-state" style="background:var(--success-bg);border-color:var(--green-200);color:var(--success);">
+                ${icon("check")} <span>✅ Location updated successfully!</span>
+            </div>
+        `;
+        setTimeout(() => router(), 600);
+    } catch (e) {
+        document.getElementById("settings-location-result").innerHTML = errorState("Failed to update location: " + e.message);
+    }
 }
 
 /* ============================================

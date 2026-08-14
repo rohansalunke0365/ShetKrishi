@@ -1090,6 +1090,28 @@ body[data-page="settings"] .page-hero {
     border-color: var(--green-500);
 }
 
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid rgba(214, 69, 69, 0.2);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.btn-danger:hover {
+    background: var(--danger);
+    color: var(--white);
+    transform: translateY(-1px);
+}
+
 /* ---------- Results ---------- */
 .results {
     margin-top: var(--space-5);
@@ -1412,17 +1434,52 @@ body[data-page="settings"] .page-hero {
 /* ---------- AI Processing ---------- */
 .ai-processing {
     text-align: center;
-    padding: var(--space-8);
+    padding: 40px 20px;
 }
 
-.ai-processing .ai-spinner {
-    width: 48px;
-    height: 48px;
-    margin: 0 auto var(--space-4);
-    border: 3px solid var(--green-100);
-    border-top-color: var(--green-600);
+.ai-spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--green-200);
+    border-top: 3px solid var(--green-600);
     border-radius: 50%;
-    animation: spin 1s linear infinite;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+}
+
+/* AI Irrigation Plan Card */
+.ai-plan-card {
+    background: var(--info-bg) !important;
+    border-left: 4px solid var(--green-500);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 16px;
+}
+
+.ai-plan-card h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: var(--green-700);
+}
+
+.ai-plan-card p {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+/* Settings Location Section */
+.settings-section .form-group {
+    margin-bottom: 12px;
+}
+
+.settings-section .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text-secondary);
 }
 
 @keyframes spin {
